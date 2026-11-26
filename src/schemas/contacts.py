@@ -1,5 +1,5 @@
 from datetime import date
-from pydantic import BaseModel, Field, EmailStr, ConfigDict
+from pydantic import BaseModel, Field, EmailStr, ConfigDict, field_validator
 from pydantic_extra_types.phone_numbers import PhoneNumber
 
 
@@ -27,6 +27,13 @@ class ContactUpdate(BaseModel):
     additional_info: str | None = Field(default=None, max_length=200)
 
     model_config = ConfigDict(str_strip_whitespace=True)
+    
+    @field_validator('first_name', 'last_name', 'email', 'phone_number', 'birthday')
+    @classmethod
+    def validate_fields(cls, value):
+        if value is None:
+            raise ValueError("Field cannot be null.")
+        return value
 
 class ContactResponse(BaseModel):
     id: int
