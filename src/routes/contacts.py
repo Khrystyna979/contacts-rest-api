@@ -50,9 +50,16 @@ async def read_contact(contact_id: int, user: CurrentUser, db: DbSession):
     
 @router.put('/{contact_id}', response_model=ContactResponse)
 async def update_contact(contact_id: int, body: ContactUpdate, user: CurrentUser, db: DbSession):
-    update_contact = await repository_contacts.update_contact(contact_id, body, user, db)
-    if update_contact:
-        return update_contact
+    if body.email:
+        contact_with_same_email = await repository_contacts.find_contact_by_email(body.email, user, db)
+        if contact_with_same_email and contact_with_same_email.id != contact_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail='Contact with this email already exists'
+            )
+    updated_contact = await repository_contacts.update_contact(contact_id, body, user, db)
+    if updated_contact:
+        return updated_contact
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Contact not found')
     
 @router.delete('/{contact_id}', status_code=status.HTTP_204_NO_CONTENT)
