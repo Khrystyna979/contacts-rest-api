@@ -8,8 +8,8 @@ async def get_user_by_email(email: str, db: AsyncSession) -> User:
     user = await db.scalar(stmt)
     return user
 
-async def create_user(body: UserModel, db: AsyncSession) -> User:
-    new_user = User(**body.model_dump())
+async def create_user(body: UserModel, hashed_password: str, db: AsyncSession) -> User:
+    new_user = User(**body.model_dump(exclude={'password'}), password=hashed_password) 
     db.add(new_user)
     await db.commit()
     await db.refresh(new_user)

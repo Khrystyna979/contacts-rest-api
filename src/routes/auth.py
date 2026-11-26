@@ -1,14 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Security, status
-from fastapi.security import (
-    HTTPAuthorizationCredentials,
-    HTTPBearer,
-)
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.services.auth import (
     Hash, 
+    BearerCredentials,
     create_access_token, 
     create_refresh_token,  
     get_email_from_refresh_token
@@ -21,10 +17,7 @@ from src.schemas.users import UserResponse, TokenModel, UserModel, UserLogin
 router = APIRouter(prefix='/auth', tags=["auth"])
 
 hash_handler = Hash()
-security = HTTPBearer()
-
 DbSession = Annotated[AsyncSession, Depends(get_db)]
-RefreshCredentials = Annotated[HTTPAuthorizationCredentials, Security(security)]
 
 async def issue_tokens(user: User, db: AsyncSession) -> dict:
     access_token = create_access_token(data={'sub': user.email})
@@ -44,9 +37,8 @@ async def create_user(body: UserModel, db: DbSession):
             status_code=status.HTTP_409_CONFLICT, 
             detail='Account already exist' 
         )
-    hashed_pasword = hash_handler.get_password_hash(body.password)
-    body.password = hashed_pasword
-    created_user = await repository_users.create_user(body, db)
+    hashed_password = hash_handler.get_password_hash(body.password)
+    created_user = await repository_users.create_user(body, hashed_password, db)
     return {'user': created_user}
 
 @router.post('/login', response_model=TokenModel)
@@ -61,7 +53,7 @@ async def login_user(body: UserLogin, db: DbSession):
     return await issue_tokens(user, db)
 
 @router.post('/refresh_token', response_model=TokenModel)
-async def refresh_token(credentials: RefreshCredentials, db: DbSession):
+async def refresh_token(credentials: BearerCredentials, db: DbSession):
     token = credentials.credentials
     email = get_email_from_refresh_token(token)
     user = await repository_users.get_user_by_email(email, db)
