@@ -6,11 +6,11 @@ class UserModel(BaseModel):
     first_name: str = Field(min_length=1, max_length=50)
     last_name: str = Field(min_length=1, max_length=50)
     email: EmailStr = Field(max_length=50)
-    password: str = Field(min_length=6, max_length=10)
+    password: str = Field(min_length=8, max_length=64)
     
 class UserLogin(BaseModel):
     email: EmailStr = Field(max_length=50)
-    password: str = Field(max_length=10)
+    password: str = Field(max_length=64)
       
 class UserDb(BaseModel):
     id: int
