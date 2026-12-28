@@ -2,17 +2,19 @@ from fastapi import APIRouter, HTTPException, Depends, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Annotated
 from src.services.auth import get_current_user
-from src.db.models import User
+from src.schemas.users import UserDb
 from src.db.db import get_db
 from src.schemas.contacts import ContactModel, ContactUpdate, ContactResponse
 from src.repository import contacts as repository_contacts
+from fastapi_limiter.depends import RateLimiter
 
-router = APIRouter(prefix='/contacts', tags=["contacts"])
+router = APIRouter(prefix='/contacts', tags=["contacts"],
+                   dependencies=[Depends(RateLimiter(times=30, seconds=60))])
 
-CurrentUser = Annotated[User, Depends(get_current_user)]
+CurrentUser = Annotated[UserDb, Depends(get_current_user)]
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 
-@router.get('/', response_model=list[ContactResponse])
+@router.get('/', response_model=list[ContactResponse])  
 async def read_contacts(user: CurrentUser,
                         skip: int = 0, 
                         limit: int = 10, 
@@ -29,7 +31,9 @@ async def read_contacts_birthdays(user: CurrentUser, days: int = 7, db: AsyncSes
     return contacts
     
     
-@router.post('/', response_model=ContactResponse, status_code=status.HTTP_201_CREATED)
+@router.post('/', response_model=ContactResponse, status_code=status.HTTP_201_CREATED,
+             dependencies=[Depends(RateLimiter(times=10, seconds=60))],
+             description='No more than 10 requests per minute')
 async def create_contact(body: ContactModel, user: CurrentUser, db: DbSession):
     contact_with_same_email = await repository_contacts.find_contact_by_email(body.email, user, db)
     if contact_with_same_email:
