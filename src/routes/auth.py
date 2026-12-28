@@ -116,16 +116,27 @@ async def forgot_password(body: RequestEmail, background_tasks: BackgroundTasks,
                    "a password reset email has been sent."
     }
     
+def error_handler(request: Request, template_name: str, error_name: str | None = None, token: str | None = None):
+    if token:
+        return templates.TemplateResponse(
+            request=request,
+            name=template_name,   
+            context={'token': token, 'error': error_name},
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+    return templates.TemplateResponse(
+        request=request,
+        name=template_name,
+        status_code=status.HTTP_400_BAD_REQUEST
+    )
+    
 @router.get('/reset_password/{token}', response_class=HTMLResponse, include_in_schema=False)
-async def reset_rassword_form(token: str, request: Request):
+async def reset_password_form(token: str, request: Request):
     try:
         decode_token(token, PASSWORD_SCOPE)
     except TokenValidationError:
-        return templates.TemplateResponse(
-            request=request,
-            name='reset_password_error.html',
-            status_code=status.HTTP_400_BAD_REQUEST
-        )
+        return error_handler(request, 'reset_password_error.html')
+    
     return templates.TemplateResponse(
                 request=request,
                 name='reset_password.html',
@@ -143,28 +154,21 @@ async def reset_password(
     try:
         email = decode_token(token, PASSWORD_SCOPE)['sub']
     except TokenValidationError:
-        return templates.TemplateResponse(
-        request=request,
-        name='reset_password_error.html',
-        status_code=status.HTTP_400_BAD_REQUEST,
-    )
+        return error_handler(request, 'reset_password_error.html')
+    
     user = await repository_users.get_user_by_email(email, db)
     if user is None:
-        return templates.TemplateResponse(
-            request=request,
-            name='reset_password_error.html',
-            status_code=status.HTTP_400_BAD_REQUEST,
-        )
-    if len(confirm_password.strip()) > settings.MAX_PASSWORD_LEN or len(confirm_password.strip()) < settings.MIN_PASSWORD_LEN or password != confirm_password:
-        return templates.TemplateResponse(
-            request=request,
-            name='reset_password.html',   
-            context={'token': token, 'error': 'Passwords do not match.'},
-            status_code=status.HTTP_400_BAD_REQUEST,
-        )
+        return error_handler(request, 'reset_password_error.html')
+    
+    if len(confirm_password) > settings.MAX_PASSWORD_LEN:
+        return error_handler(request, 'reset_password.html', token, 'Password is too long') 
+    if len(confirm_password) < settings.MIN_PASSWORD_LEN:
+        return error_handler(request, 'reset_password.html', token, 'Password is too short')
+    if password != confirm_password:
+        return error_handler(request, 'reset_password.html', token, 'Passwords do not match.')
         
     hashed_password = hash_handler.get_password_hash(confirm_password)
-    await repository_users.update_user(user, hashed_password, db)
+    await repository_users.update_password(user, hashed_password, db)
     await invalidate_user_cache(email)
     
     return templates.TemplateResponse(

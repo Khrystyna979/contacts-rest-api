@@ -1,8 +1,12 @@
+import logging
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.db.models import User
 from src.schemas.users import UserModel
 from sqlalchemy import select
 from libgravatar import Gravatar
+
+logger = logging.getLogger(__name__)
 
 async def get_user_by_email(email: str, db: AsyncSession) -> User:
     stmt = select(User).where(User.email==email)
@@ -15,7 +19,7 @@ async def create_user(body: UserModel, hashed_password: str, db: AsyncSession) -
         g = Gravatar(body.email)
         avatar = g.get_image()
     except Exception as e:
-        print(e)
+        logger.exception('Problem with avatar')
     new_user = User(**body.model_dump(exclude={'password'}), password=hashed_password, avatar=avatar) 
     db.add(new_user)
     await db.commit()
@@ -38,7 +42,7 @@ async def update_avatar(email: str, url: str, db: AsyncSession) -> User:
     await db.refresh(user)
     return user
 
-async def update_user(user: User, new_password: str, db: AsyncSession):
+async def update_password(user: User, new_password: str, db: AsyncSession):
     user.password = new_password
     user.refresh_token = None
     await db.commit()
