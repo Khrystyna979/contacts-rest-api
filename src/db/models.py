@@ -1,5 +1,5 @@
 from sqlalchemy.orm import mapped_column, Mapped, relationship
-from sqlalchemy import Integer, String, Date, DateTime, func, ForeignKey, UniqueConstraint
+from sqlalchemy import Integer, String, Date, DateTime, func, ForeignKey, UniqueConstraint, Boolean
 from src.db.db import Base
 from datetime import date, datetime
 
@@ -25,7 +25,9 @@ class User(Base):
     first_name: Mapped[str] = mapped_column(String(50))
     last_name: Mapped[str] = mapped_column(String(50))
     email: Mapped[str] = mapped_column(String(50), unique=True)
+    confirmed: Mapped[bool] = mapped_column(Boolean, default=False)    
     password: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    avatar: Mapped[str | None] = mapped_column(String(255))
     refresh_token: Mapped[str | None] = mapped_column(String(500), default=None)
     contacts: Mapped[list['Contact']] = relationship(back_populates='user', cascade='all, delete-orphan')
