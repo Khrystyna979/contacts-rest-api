@@ -161,11 +161,11 @@ async def reset_password(
         return error_handler(request, 'reset_password_error.html')
     
     if len(confirm_password) > settings.MAX_PASSWORD_LEN:
-        return error_handler(request, 'reset_password.html', token, 'Password is too long') 
+        return error_handler(request, 'reset_password.html', error_name='Password is too long', token=token) 
     if len(confirm_password) < settings.MIN_PASSWORD_LEN:
-        return error_handler(request, 'reset_password.html', token, 'Password is too short')
+        return error_handler(request, 'reset_password.html', error_name='Password is too short', token=token)
     if password != confirm_password:
-        return error_handler(request, 'reset_password.html', token, 'Passwords do not match.')
+        return error_handler(request, 'reset_password.html', error_name='Passwords do not match.', token=token)
         
     hashed_password = hash_handler.get_password_hash(confirm_password)
     await repository_users.update_password(user, hashed_password, db)
