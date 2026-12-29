@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     CORS_ORIGIN : str
     MIN_PASSWORD_LEN: int = 8
     MAX_PASSWORD_LEN: int = 64
+    DB_ECHO: bool = False
     cloudinary_name: str
     cloudinary_api_key: str
     cloudinary_api_secret: str
